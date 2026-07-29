@@ -1,0 +1,49 @@
+name: Create Torrent File
+
+on:
+  workflow_dispatch:
+    inputs:
+      download_url:
+        description: 'Direct HTTP Link to the file'
+        required: true
+        type: string
+      file_name:
+        description: 'Name of the downloaded file (e.g., video.mp4)'
+        required: true
+        type: string
+      torrent_name:
+        description: 'Desired name for your .torrent file (without extension)'
+        required: true
+        type: string
+      tracker_url:
+        description: 'Primary torrent tracker URL (Optional)'
+        required: false
+        default: 'udp://tracker.opentrackr.org:1337/announce'
+        type: string
+
+jobs:
+  build-torrent:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Torrent CLI Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mktorrent wget
+
+      - name: Download Target File
+        run: |
+          wget -O "${{ inputs.file_name }}" "${{ inputs.download_url }}"
+
+      - name: Generate Torrent File
+        run: |
+          mktorrent -a "${{ inputs.tracker_url }}" -o "${{ inputs.torrent_name }}.torrent" "${{ inputs.file_name }}"
+
+      - name: Upload Torrent as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.torrent_name }}-torrent
+          path: ${{ inputs.torrent_name }}.torrent
